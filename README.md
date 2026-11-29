@@ -1,4 +1,4 @@
-# DeskPTT — Your FM rig, from your desk.
+# DeskPTT — Work simplex and repeaters from your PC, with your real radio.
 
 [![Build](https://github.com/f4izc/DeskPTT/actions/workflows/build.yml/badge.svg)](https://github.com/f4izc/DeskPTT/actions/workflows/build.yml)
 [![Latest release](https://img.shields.io/github/v/release/f4izc/DeskPTT)](https://github.com/f4izc/DeskPTT/releases/latest)
