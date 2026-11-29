@@ -57,6 +57,7 @@ section { padding: 64px 0; }
 .btn.primary:hover { filter: brightness(1.07); }
 .meta { color: var(--muted); font-size: 14px; margin: 0; }
 .hero-shot { margin: 0; }
+.hero-shot .lead { margin: 20px 0 0; font-size: 17px; }
 .hero-shot img { border-radius: var(--radius); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
 
 /* Périmètre */
