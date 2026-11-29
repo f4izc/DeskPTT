@@ -23,6 +23,7 @@
       <a class="brand" href="#top"><img src="../icon.svg" alt="" width="28" height="28">DeskPTT</a>
       <nav>
         <a href="#fonctions">Fonctions</a>
+        <a href="#civ">CI-V</a>
         <a href="#demarrage">Démarrage rapide</a>
         <a href="#faq">FAQ</a>
         <a href="https://github.com/f4izc/DeskPTT">GitHub</a>
@@ -65,7 +66,8 @@
           <h3>🎙️ Son + PTT, pas de CAT</h3>
           <p>DeskPTT fait passer le son dans les deux sens et commande l'émission. Fréquence, mode et mémoires se
             règlent sur le poste : c'est exactement ce dont ont besoin la plupart des mobiles et portatifs FM VHF/UHF,
-            avec ou sans prise CAT.</p>
+            avec ou sans prise CAT. Sur un Icom, un <a href="#civ">moniteur CI-V</a> optionnel, en lecture seule,
+            peut s'y ajouter.</p>
         </div>
         <div class="pill-card">
           <h3>🔌 Interfaces audio USB</h3>
@@ -101,6 +103,35 @@
         <figure class="shot-big">
           <img src="../img/advanced.png" width="884" height="831" loading="lazy" alt="Vue avancée de DeskPTT : choix des périphériques de réception et d'émission, volume, porte de bruit, niveau et amélioration de la voix, boutons PTT, T-CALL et DTMF avec le pavé DTMF ouvert, réglages PTT">
           <figcaption>Vue avancée (ici en anglais) : choix de chaque périphérique, niveaux, porte de bruit, amélioration de la voix, ligne PTT, mode, TOT, traîne et raccourci. Pavé DTMF ouvert à droite.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="civ" class="civ">
+      <div class="wrap">
+        <p class="eyebrow">Optionnel · Icom · Lecture seule</p>
+        <h2>Moniteur CI-V</h2>
+        <p class="sub">Un complément optionnel pour les postes Icom, désactivé par défaut. DeskPTT fonctionne
+          exactement pareil sans lui : laissez-le coupé si votre poste n'est pas un Icom ou si vous n'en avez pas besoin.</p>
+        <div class="feat-grid">
+          <div class="feat"><span class="ic">👁️</span><h3>Lecture seule</h3>
+            <p>DeskPTT n'envoie que des commandes CI-V de lecture : il ne modifie aucun réglage du poste et ne passe
+              jamais en émission par le CI-V — le PTT reste sur l'interface. Les commandes que le poste refuse sont ignorées.</p></div>
+          <div class="feat"><span class="ic">📟</span><h3>Ce que vous voyez</h3>
+            <p>Afficheur façon poste avec fréquence, mode, duplex et tonalités, S-mètre et Po-mètre, réglages du
+              poste et, en D-STAR, l'itinéraire MY → R1 → R2 → UR, le dernier appel, le dernier message et les
+              stations entendues. GPS et D-PRS aussi.</p></div>
+          <div class="feat"><span class="ic">🪟</span><h3>À votre façon</h3>
+            <p>Fenêtre séparée, ou cartes à gauche de la fenêtre principale. En vue Compacte : afficheur, S-mètre
+              et, en mode DV, une carte D-STAR réduite. Le raccourci PTT fonctionne partout.</p></div>
+        </div>
+        <p class="more">Réglage : dans les <em>Réglages PTT</em> (vue Avancée), carte <em>Moniteur CI-V</em> —
+          choisissez le modèle (ID-5200 ou un autre Icom par son adresse), le port USB ou CI-V du poste (jamais le
+          port PTT), la vitesse, l'affichage, puis cochez <strong>Activer</strong>. L'affichage apparaît dès que le
+          poste répond. Testé avec un Icom ID-5200 ; seule la bande MAIN peut être lue.</p>
+        <figure class="shot-big civ-shot">
+          <img src="../img/civ.png" width="1004" height="947" loading="lazy" alt="Moniteur CI-V de DeskPTT : afficheur façon poste à 439,4125 MHz en mode DV, bande duplex, S-mètre et Po-mètre, jauges des réglages du poste, itinéraire D-STAR et dernier appel avec son message, stations entendues, boussole GPS et radar D-PRS">
+          <figcaption>Moniteur CI-V (ici en anglais) dans sa propre fenêtre (Icom ID-5200, mode DV).</figcaption>
         </figure>
       </div>
     </section>
@@ -175,8 +206,9 @@
         <details>
           <summary>Quels postes sont compatibles ?</summary>
           <p>Tout émetteur-récepteur auquel l'interface peut envoyer du son et commander l'émission : la plupart des
-            mobiles et portatifs FM VHF/UHF. DeskPTT a été développé avec un Icom ID-5200. Il n'utilise pas le CAT :
-            le modèle de poste importe peu, pourvu que le câble soit le bon.</p>
+            mobiles et portatifs FM VHF/UHF. DeskPTT a été développé avec un Icom ID-5200. Il n'a pas besoin du CAT :
+            le modèle de poste importe peu, pourvu que le câble soit le bon (le <a href="#civ">moniteur CI-V</a> est
+            un complément optionnel pour les Icom).</p>
           <p>L'interface audio doit aussi pouvoir commander le PTT. DeskPTT le fait soit par une ligne d'un port COM
             (RTS ou DTR), comme sur les interfaces qui associent une puce son USB de type CM108 à une puce USB-série,
             soit par une broche GPIO de la puce son elle-même (CM108/CM119, SSS1621/1623, AIOC), pour les interfaces

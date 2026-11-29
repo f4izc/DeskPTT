@@ -29,4 +29,12 @@ contextBridge.exposeInMainWorld('radio', {
   onTot: on('tot-expired'),
   onSerialStatus: on('serial-status'),
   onHotkey: on('hotkey-changed'),
+  // CI-V (lecture seule)
+  civGet: () => ipcRenderer.invoke('civ-get'),
+  civLog: () => ipcRenderer.invoke('civ-log'),
+  civOpenWindow: () => ipcRenderer.invoke('civ-open-window'),
+  civFitHeight: (h) => ipcRenderer.invoke('civ-fit-height', h),
+  onCivState: on('civ-state'),
+  onCivStatus: on('civ-status'),
+  onCivDock: on('civ-dock'), // cartes CI-V intégrées à la fenêtre principale affichées / masquées
 });

@@ -12,8 +12,9 @@
 
 > **At a glance**
 > - 🖥️ **Runs on Windows 10 and 11** (64-bit). A **macOS version is planned**.
-> - 🎙️ **Audio + PTT only, no CAT.** DeskPTT handles the sound in both directions and keys the transmitter;
->   it does not control the radio (frequency, mode, memories stay on the rig).
+> - 🎙️ **Audio + PTT, no CAT control.** DeskPTT handles the sound in both directions and keys the transmitter;
+>   it does not control the radio (frequency, mode, memories stay on the rig). Icom owners can add an
+>   optional, **read-only CI-V monitor** (frequency, S-meter, D-STAR callsigns…).
 >   That is all the vast majority of **VHF/UHF FM mobile and handheld transceivers** need:
 >   any rig with a mic/speaker or data jack works, whether or not it has a CAT port.
 > - 🔌 **Generic USB audio interface.** Any interface that appears in Windows as a USB sound card and keys
@@ -33,6 +34,8 @@ with almost any audio interface. Plug in your interface, pick your audio devices
 - **Radio VOX mode**: for interfaces that cannot key the radio, the PTT button becomes **VOX / MUTE** and
   opens or mutes the audio sent to the radio; the radio's own VOX does the keying.
 - **Simple or detailed**: switch between the Compact and Advanced views.
+- **CI-V monitor (Icom, optional, read only)**: see what the radio reports over CI-V — frequency, mode,
+  S-meter, tones, power, D-STAR callsigns and heard list, GPS and D-PRS. See [CI-V monitor](#ci-v-monitor-optional).
 
 Built by a ham, for hams. — Steph F4IZC / N4IZC
 
@@ -96,6 +99,36 @@ is available from the **i** (About) button.
 **Windows tips**: don't make the interface your *default* Windows audio device (system sounds would go on
 the air during TX), and set *Sound settings → Communications* to *Do nothing* so Windows doesn't duck
 your audio.
+
+## CI-V monitor (optional)
+
+**Optional, Icom only, read only.** DeskPTT works exactly the same without it: leave it off if your rig is
+not an Icom or if you don't need it. When enabled, DeskPTT only sends CI-V *read* commands: it never
+changes anything on the radio and never keys it over CI-V (PTT stays on the interface).
+
+**Setup** — *CI-V monitor* card, under *PTT settings* (Advanced view):
+
+1. **Radio model**: **Icom ID-5200** (address B8h), or *Other Icom* with your radio's CI-V address in hex
+   (e.g. an ID-5100's).
+2. **CI-V port**: the radio's own USB port (*ID-5200 Serial Port*, Icom driver, *USB Connect* = *Serialport*)
+   or a CI-V cable on its DATA jack. Never the PTT port.
+3. **Speed**: 9600 bauds for the ID-5200 (on the DATA jack, match the radio's *CI-V DATA Baud Rate*).
+4. **Display**: a *separate window*, or *in the main window* (the CI-V cards appear on the left).
+5. Tick **Enable**: the display appears as soon as the radio answers, never with an invalid setup.
+
+**What it shows**: a radio-style display (frequency, mode, band, dual watch, TX/RX), duplex and offset with
+the TX frequency, active tones (TONE / TSQL / DTCS / CSQL), S-meter and Po meter, squelch, volume and
+squelch levels, RF power, mic and VOX gain, TX delay; for D-STAR: the MY → R1 → R2 → UR route, TX message,
+DV status, last call and last message received, heard list; GPS position, last D-PRS received (radar with
+distance and bearing), DV data settings. Cards appear only when relevant (D-STAR in DV mode, GPS when a
+source is set). Commands your radio refuses are skipped.
+
+**Compact view** (cards in the main window): a single column with the display and S-meter, the RX/TX
+levels and PTT buttons, and in DV mode a minimal D-STAR card (MY → UR, the station on air, the last
+message and the station heard before it). The PTT hotkey keeps working when the CI-V display has focus.
+
+Only the MAIN band can be read over CI-V. Tested with an ID-5200; other Icom rigs may answer a subset of
+the commands.
 
 ## Tested hardware
 

@@ -9,6 +9,18 @@ Safety rule for every item: anything that can key the transmitter must fail to "
 Electron build for macOS (Apple Silicon + Intel): signing/notarization, Accessibility permission for the
 global hotkey, serial port naming (`/dev/cu.*`), device labels, a `.dmg` built by GitHub Actions on `macos-latest`.
 
+### CI-V, next steps (Icom)
+The read-only monitor shipped (see `CHANGELOG.md`). Next, in this order:
+- Receive gate driven by the radio's squelch (`15 01`): RX audio only passes while the radio's squelch is
+  open, no threshold to set.
+- TX confirmation: warn when DeskPTT holds PTT but the radio reports RX (`1C 00`), and the other way round.
+- Control (writes, opt-in): AF volume, squelch, RF power, frequency entry and favourites (no CI-V command
+  recalls a memory channel), repeater setup (duplex, offset, tone), D-STAR UR field for reflector commands.
+  Never key the transmitter over CI-V (`1C 00 01` does not drop if DeskPTT crashes).
+- Share one COM port between PTT (RTS) and CI-V (TXD/RXD), for interfaces whose CAT jack is wired to the
+  radio's DATA jack.
+- Known model presets (ID-5100, ID-4100, ID-52 Plus…) once their address and command set are checked.
+
 ## Ideas
 
 - Windows on ARM64 build (prebuilds exist for both native modules; add `--arm64`, test).
@@ -19,5 +31,6 @@ global hotkey, serial port naming (`/dev/cu.*`), device labels, a `.dmg` built b
 
 ## Not planned
 
-- CAT control: DeskPTT stays audio + PTT; frequency, mode and memories stay on the rig.
+- Multi-brand CAT control (Kenwood, Yaesu…): DeskPTT stays audio + PTT, with an optional Icom CI-V module.
+  Hamlib / flrig cover other brands.
 - CTCSS / tone squelch: handled by the radio.

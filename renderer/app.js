@@ -595,6 +595,7 @@ async function setView(view) {
   $('viewCompact').classList.toggle('active', view === 'compact');
   settings.view = view;
   renderSummary();
+  postCivView();
   await api.setView(view);
   await fitWindow();
 }
@@ -608,8 +609,13 @@ async function fitWindow() {
   // Mesure sans barre de défilement (elle réduirait la largeur et fausserait la hauteur).
   document.documentElement.style.overflow = 'hidden';
   await new Promise((r) => setTimeout(r, 50));
-  // Bas réel du contenu (en-tête, bandeau éventuel et marges compris).
-  const h = document.querySelector('main').getBoundingClientRect().bottom + window.scrollY;
+  // Bas réel du contenu (en-tête, bandeau éventuel et marges compris), cartes CI-V
+  // intégrées comprises.
+  const bottoms = [document.querySelector('main').getBoundingClientRect().bottom];
+  for (const frame of [$('civFrame'), $('civFrameDv')]) {
+    if (!frame.hidden && frame.offsetHeight) bottoms.push(frame.getBoundingClientRect().bottom);
+  }
+  const h = Math.max(...bottoms) + window.scrollY;
   await api.fitHeight(h);
   // Si l'écran est trop petit pour tout afficher, la barre de défilement revient.
   document.documentElement.style.overflow = '';
@@ -647,6 +653,167 @@ function bindAbout(version, homepage) {
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 }
 
+// ---------------------------------------------------------------- CI-V (réglages + pastille)
+
+// Réglages du moniteur CI-V (carte sous les réglages PTT, vue Avancée) et pastille
+// d'en-tête qui rouvre sa fenêtre. Le moniteur lui-même tourne dans le processus
+// principal (civ.js) ; sa fenêtre ne s'ouvre qu'une fois que le poste a répondu.
+let civStatus = { open: false, responding: false, error: null };
+let civState = {};
+
+const hex2 = (n) => n.toString(16).toUpperCase().padStart(2, '0');
+
+// Modèle connu : adresse et vitesse imposées (ID-5200 : B8h, 9600 bauds), champs grisés.
+const CIV_PRESETS = { id5200: { addr: 0xb8, baud: 9600 } };
+
+function syncCivAddr() {
+  const preset = CIV_PRESETS[settings.civModel];
+  $('civAddr').disabled = !!preset;
+  $('civAddr').value = hex2(preset ? preset.addr : settings.civAddr);
+  $('civBaud').disabled = !!preset;
+  $('civBaud').value = String(preset ? preset.baud : settings.civBaud);
+}
+
+async function refreshCivPorts() {
+  const sel = $('civPort');
+  const ports = (await api.listPorts()).filter((p) => p.kind === 'serial');
+  sel.innerHTML = '';
+  sel.append(new Option(t('port.none'), ''));
+  for (const p of ports) {
+    // Le port PTT ne peut pas servir au CI-V (un seul programme par port, et lignes RTS/DTR).
+    const isPtt = !isVox() && p.path === settings.serialPath;
+    const o = new Option(isPtt ? t('civ.portIsPtt', { label: p.label }) : p.label, p.path);
+    o.disabled = isPtt;
+    sel.append(o);
+  }
+  if (settings.civPort && !ports.some((p) => p.path === settings.civPort)) {
+    sel.append(new Option(t('port.absent', { port: settings.civPort }), settings.civPort));
+  }
+  sel.value = settings.civPort || '';
+  syncCivEnable();
+}
+
+// Réglages saisis et cohérents : un port choisi, différent du port PTT. Sinon la case
+// d'activation reste grisée (sauf pour pouvoir la décocher).
+function civSettingsValid() {
+  return !!settings.civPort && (isVox() || settings.civPort !== settings.serialPath);
+}
+function syncCivEnable() {
+  const en = $('civEnabled');
+  const ok = civSettingsValid();
+  en.disabled = !ok && !en.checked;
+  $('civEnableRow').classList.toggle('disabled', en.disabled);
+  $('civEnableRow').title = ok ? '' : t('civ.needPort');
+}
+
+function renderCiv() {
+  const chip = $('chipCiv');
+  // Cartes intégrées affichées : la pastille et la ligne du résumé feraient doublon.
+  chip.hidden = !settings.civEnabled || civDocked;
+  let text;
+  let cls = 'bad';
+  if (civStatus.error) text = t('civ.chipErr');
+  else if (!civStatus.open) text = t('civ.chipClosed');
+  else if (!civStatus.responding) text = t('civ.chipWait');
+  else {
+    cls = 'ok';
+    const f = civState.freq;
+    const mhz = Number.isFinite(f) ? (f / 1e6).toFixed(6).replace(/0{1,3}$/, '').replace(/(\.\d{3})0+$/, '$1') : '—';
+    text = `CI-V: ${mhz}${civState.mode ? ' ' + civState.mode : ''}`;
+    if (civState.tx) cls = 'tx';
+  }
+  chip.textContent = text;
+  chip.className = 'chip chip-btn advanced-only ' + cls;
+  // Vue compacte : même information sur une ligne du résumé (cliquable).
+  const sum = $('sumCiv');
+  sum.hidden = !settings.civEnabled || civDocked;
+  sum.textContent = text;
+  sum.className = 'sum-civ ' + cls;
+  $('civSetStatus').textContent = !settings.civEnabled ? '' : civStatus.error ? tMsg(civStatus.error)
+    : !civStatus.open ? t('civ.chipClosed') : civStatus.responding ? t('civ.statusOk', { port: civStatus.path }) : t('civ.statusWait', { port: civStatus.path });
+}
+
+async function bindCiv() {
+  const saveCiv = async (patch) => {
+    Object.assign(settings, patch);
+    settings = { ...settings, ...(await api.saveSettings(patch)) };
+    syncCivAddr();
+    syncCivEnable();
+    renderCiv();
+    if (windowFitted) await fitWindow();
+  };
+  $('civRefresh').addEventListener('click', refreshCivPorts);
+  const display = $('civDisplay');
+  display.value = settings.civDisplay === 'docked' ? 'docked' : 'window';
+  display.addEventListener('change', () => saveCiv({ civDisplay: display.value }));
+  const model = $('civModel');
+  model.value = settings.civModel;
+  model.addEventListener('change', () => saveCiv({ civModel: model.value }));
+  const addr = $('civAddr');
+  addr.addEventListener('change', () => {
+    const v = parseInt(addr.value.trim().replace(/h$/i, ''), 16);
+    if (Number.isInteger(v) && v >= 1 && v <= 0xdf) saveCiv({ civAddr: v });
+    else syncCivAddr();
+  });
+  const baud = $('civBaud');
+  for (const b of [4800, 9600, 19200, 38400, 57600, 115200]) baud.append(new Option(String(b), String(b)));
+  baud.value = String(settings.civBaud);
+  baud.addEventListener('change', () => saveCiv({ civBaud: Number(baud.value) }));
+  $('civPort').addEventListener('change', (e) => saveCiv({ civPort: e.target.value || null }));
+  const en = $('civEnabled');
+  en.checked = !!settings.civEnabled;
+  en.addEventListener('change', () => saveCiv({ civEnabled: en.checked }));
+  $('chipCiv').addEventListener('click', () => api.civOpenWindow());
+  $('sumCiv').addEventListener('click', () => api.civOpenWindow());
+  syncCivAddr();
+  await refreshCivPorts();
+  const s = await api.civGet();
+  civStatus = s.status;
+  civState = s.snap.state || {};
+  api.onCivStatus((st) => { civStatus = st; renderCiv(); });
+  api.onCivState((snap) => { civState = snap.state || {}; renderCiv(); });
+  // Cartes CI-V intégrées : le processus principal décide quand elles apparaissent
+  // (première réponse du poste) ; la page CI-V donne sa hauteur, la fenêtre s'y ajuste.
+  window.addEventListener('message', (e) => {
+    const f = [$('civFrame'), $('civFrameDv')].find((x) => e.source === x.contentWindow);
+    if (!f || !e.data || e.data.type !== 'civ-height') return;
+    const h = Math.ceil(e.data.h);
+    if (f.style.height !== h + 'px') { f.style.height = h + 'px'; if (windowFitted) fitWindow(); }
+  });
+  api.onCivDock(setCivDock);
+  setCivDock(!!s.docked);
+  renderCiv();
+}
+
+let civDocked = false;
+function setCivDock(on) {
+  const f = $('civFrame');
+  const fd = $('civFrameDv');
+  civDocked = on;
+  document.body.classList.toggle('civ-docked', on);
+  if (on && f.hidden) {
+    f.src = `civ.html?docked=1&view=${settings.view === 'compact' ? 'compact' : 'advanced'}`;
+    f.hidden = false;
+    // D-STAR minimal sous les boutons PTT (vue Compacte seulement, masqué par le CSS sinon).
+    fd.style.height = '0px';
+    fd.src = 'civ.html?docked=1&part=dv';
+    fd.hidden = false;
+  } else if (!on && !f.hidden) {
+    f.hidden = true;
+    f.src = 'about:blank';
+    fd.hidden = true;
+    fd.src = 'about:blank';
+  }
+  renderCiv();
+  if (windowFitted) fitWindow();
+}
+
+// Vue Avancée / Compacte : la page CI-V intégrée suit (sans rechargement).
+function postCivView() {
+  const f = $('civFrame');
+  if (!f.hidden && f.contentWindow) f.contentWindow.postMessage({ type: 'civ-view', view: settings.view === 'compact' ? 'compact' : 'advanced' }, '*');
+}
+
 // ---------------------------------------------------------------- PTT
 
 function renderPtt() {
@@ -666,7 +833,7 @@ async function applyTxMode() {
   renderHint();
   renderSummary();
   renderSerial(lastSerial);
-  if (windowFitted) await fitWindow();
+  if (windowFitted) { refreshCivPorts(); await fitWindow(); }
 }
 
 function renderHint() {
@@ -917,8 +1084,9 @@ function bindSettings(hookOk) {
     await api.saveSettings({ portChosen: true });
     await syncLineOptions();
     await api.openPort(settings.serialPath);
+    refreshCivPorts(); // le port PTT est grisé dans la liste CI-V
   });
-  $('refreshPorts').addEventListener('click', refreshPorts);
+  $('refreshPorts').addEventListener('click', () => { refreshPorts(); refreshCivPorts(); });
 
   $('assignKey').addEventListener('click', async () => {
     if (!(await api.captureHotkey())) return;
@@ -942,6 +1110,7 @@ async function init() {
   applyStaticText();
   document.body.classList.toggle('vox', isVox()); // avant le premier ajustement de hauteur
   bindAbout(state.version, state.homepage);
+  await bindCiv();
 
   // Une première demande d'accès au micro est nécessaire pour obtenir les noms des périphériques.
   try {
@@ -989,6 +1158,7 @@ async function init() {
       await refreshDevices();
       await Promise.all([startRx(), startTx()]);
       refreshPorts();
+      refreshCivPorts();
     }, 500);
   });
 

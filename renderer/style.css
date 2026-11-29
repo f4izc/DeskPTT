@@ -44,6 +44,33 @@ h1 .logo { width: 24px; height: 24px; border-radius: 6px; flex: none; }
 }
 .chip.ok { color: var(--rx); }
 .chip.bad { color: var(--warn); }
+.chip.tx { color: #fff; background: var(--tx); }
+/* Pastille cliquable (CI-V : rouvre sa fenêtre). */
+.chip-btn { border: 0; font: inherit; font-size: 12px; line-height: 1.4; cursor: pointer; font-variant-numeric: tabular-nums; }
+.chip-btn:hover { outline: 1px solid var(--accent); }
+.chip-btn[hidden] { display: none; }
+/* Cartes de réglages (PTT, CI-V) : plus serrées pour tenir sur un écran 1080p. */
+.card.settings { padding: 12px 14px; gap: 8px; }
+.card.settings .grid { gap: 8px 16px; }
+.grid.civ-grid { grid-template-columns: minmax(0, 1.1fr) 92px minmax(0, 1.4fr) minmax(0, .7fr) minmax(0, 1.2fr); }
+.civ-grid label > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Cartes CI-V intégrées : cadre à gauche, largeur fixe (DOCK_W dans main.js), hauteur donnée
+   par la page CI-V elle-même (message civ-height). */
+.layout { display: flex; align-items: flex-start; }
+.main-col { flex: 1; min-width: 0; }
+.civ-frame { flex: none; width: 980px; height: 300px; border: 0; display: block; background: var(--bg); }
+.civ-frame[hidden] { display: none; }
+/* Vue Compacte : une colonne (afficheur + S-mètre, contenu principal, D-STAR minimal). */
+body.compact .layout { flex-direction: column; align-items: stretch; }
+body.compact .civ-frame { width: 100%; }
+body.compact .civ-frame:not([hidden]) + .main-col main { padding-top: 10px; }
+body:not(.compact) .civ-frame-dv { display: none; }
+@media (max-width: 720px) { .grid.civ-grid { grid-template-columns: 1fr 1fr; } }
+h2 #civEnableRow { margin-left: auto; font-size: 13px; font-weight: 400; }
+#civAddr { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; text-transform: uppercase; font-family: Consolas, monospace; min-width: 0; }
+#civAddr:disabled, #civBaud:disabled { opacity: .5; }
+#civEnableRow.disabled { opacity: .5; }
+#civSetStatus { font-size: 12px; }
 
 .banner {
   margin: 12px 16px 0;
@@ -228,6 +255,12 @@ body.compact .hint { display: none; }
 .sum-v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .sum-foot { color: var(--muted); font-size: 12px; }
 .meter.mini { height: 6px; }
+.sum-civ { all: unset; cursor: pointer; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sum-civ[hidden] { display: none; }
+.sum-civ.ok { color: var(--rx); }
+.sum-civ.bad { color: var(--warn); }
+.sum-civ.tx { color: var(--tx); font-weight: 600; }
+.sum-civ:hover { text-decoration: underline; }
 
 /* ---------- PTT / T-CALL */
 /* PTT/T-CALL/DTMF + consigne ; le pavé DTMF se place à droite s'il y a la place

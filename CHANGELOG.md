@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.4.0 — 2026-11-29
+
+- **CI-V monitor (optional, Icom, read only)**: off by default, DeskPTT works exactly as before without it.
+  New *CI-V monitor* card under *PTT settings* (Advanced view). Choose the radio model
+  (**ID-5200**, address B8h, or *Other Icom* with a custom address, e.g. ID-5100), the CI-V port (the
+  radio's own USB port or a CI-V cable on its DATA jack, never the PTT port) and the speed, then enable it:
+  a separate **CI-V** window opens as soon as the radio answers (never with an invalid setup). It shows everything the ID-5200 CI-V reference lets a PC read:
+  frequency, mode, band, dual watch, TX/RX, duplex and offset (TX frequency), tone / TSQL / DTCS / CSQL,
+  S-meter, Po meter, squelch status, volume and squelch levels, RF power, mic and VOX gain, TX delay,
+  D-STAR MY/UR/R1/R2 and TX message, DV receive status, last call received with its message, a heard list,
+  GPS source and position, the last D-PRS position/object/item/weather and message, DV data settings and
+  the radio's automatic outputs. DeskPTT only sends read commands: nothing is changed on the radio.
+  The window is graphical: radio-style display, duplex strip RX → shift → TX, tone chips, segmented
+  meters, gauges and switches for the radio settings, a D-STAR route MY → R1 → R2 → UR with a last-call
+  card, a GPS compass and a D-PRS radar (distance and bearing from your position). The D-STAR, heard list
+  and DV data parts appear only in DV mode, GPS only when a GPS source is set, D-PRS in DV once a station
+  has been received. The ID-5200 preset uses 9600 bauds. Commands a radio refuses are no longer polled (listed in the frame log, *CI-V log* button). The main window shows the
+  frequency and mode in a chip (Advanced view) or a summary line (Compact view); a click reopens the window.
+  A *Display* setting puts the CI-V cards **in the main window** instead, on the left of the main cards
+  (the window widens). In that mode the Compact view is a single column: the display and the S-meter on
+  top, then the RX/TX levels and the PTT buttons, then a minimal D-STAR card in DV mode (MY → UR, the
+  station on air, the last message received and the station heard before it). The full D-STAR card also shows
+  the last message received, with its sender, next to the last call. The PTT hotkey keeps working while
+  the CI-V display has the focus.
+
 ## 1.3.0 — 2026-11-26
 
 - **DTMF keypad**: the new **DTMF** button, right of T-CALL, opens a phone-style keypad (0–9, `*`, `#`)

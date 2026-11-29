@@ -22,6 +22,7 @@
       <a class="brand" href="#top"><img src="icon.svg" alt="" width="28" height="28">DeskPTT</a>
       <nav>
         <a href="#features">Features</a>
+        <a href="#civ">CI-V</a>
         <a href="#quick-start">Quick start</a>
         <a href="#faq">FAQ</a>
         <a href="https://github.com/f4izc/DeskPTT">GitHub</a>
@@ -63,7 +64,8 @@
         <div class="pill-card">
           <h3>🎙️ Audio + PTT, no CAT</h3>
           <p>DeskPTT carries the sound both ways and keys the transmitter. Frequency, mode and memories stay on the
-            rig — exactly what most VHF/UHF FM mobiles and handhelds need, with or without a CAT port.</p>
+            rig — exactly what most VHF/UHF FM mobiles and handhelds need, with or without a CAT port. Icom owners
+            can add an optional, read-only <a href="#civ">CI-V monitor</a>.</p>
         </div>
         <div class="pill-card">
           <h3>🔌 USB audio interfaces</h3>
@@ -98,6 +100,34 @@
         <figure class="shot-big">
           <img src="img/advanced.png" width="884" height="831" loading="lazy" alt="DeskPTT advanced view: receive and transmit device selection, volume, noise gate, level and voice enhancer, PTT, T-CALL and DTMF buttons with the DTMF keypad open, PTT settings">
           <figcaption>Advanced view: pick every device, set levels, noise gate, voice enhancer, PTT line, mode, TOT, tail and hotkey. DTMF keypad open on the right.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="civ" class="civ">
+      <div class="wrap">
+        <p class="eyebrow">Optional · Icom · Read only</p>
+        <h2>CI-V monitor</h2>
+        <p class="sub">An optional extra for Icom rigs, off by default. DeskPTT works exactly the same without it:
+          leave it off if your radio is not an Icom or if you don't need it.</p>
+        <div class="feat-grid">
+          <div class="feat"><span class="ic">👁️</span><h3>Read only</h3>
+            <p>DeskPTT only sends CI-V read commands: it never changes a setting on the radio and never keys it over
+              CI-V — PTT stays on the interface. Commands your radio refuses are simply skipped.</p></div>
+          <div class="feat"><span class="ic">📟</span><h3>What you see</h3>
+            <p>Radio-style display with frequency, mode, duplex and tones, S-meter and Po meter, radio settings, and
+              for D-STAR the MY → R1 → R2 → UR route, last call, last message and heard list. GPS and D-PRS too.</p></div>
+          <div class="feat"><span class="ic">🪟</span><h3>Your layout</h3>
+            <p>A separate window, or cards on the left of the main window. In the Compact view: display, S-meter
+              and, in DV mode, a minimal D-STAR card. The PTT hotkey keeps working everywhere.</p></div>
+        </div>
+        <p class="more">Setup: in <em>PTT settings</em> (Advanced view), the <em>CI-V monitor</em> card — pick the
+          model (ID-5200 or another Icom by address), the radio's USB or CI-V port (never the PTT port), the speed,
+          the display, then <strong>Enable</strong>. The display appears as soon as the radio answers. Tested with
+          an Icom ID-5200; only the MAIN band can be read.</p>
+        <figure class="shot-big civ-shot">
+          <img src="img/civ.png" width="1004" height="947" loading="lazy" alt="DeskPTT CI-V monitor: radio-style display at 439.4125 MHz in DV mode, duplex strip, S and Po meters, radio settings gauges, D-STAR route and last call with its message, heard list, GPS compass and D-PRS radar">
+          <figcaption>CI-V monitor in its own window (Icom ID-5200, DV mode).</figcaption>
         </figure>
       </div>
     </section>
@@ -166,8 +196,8 @@
         <details>
           <summary>Which radios work?</summary>
           <p>Any transceiver you can feed audio to and key through the interface: most VHF/UHF FM mobiles and
-            handhelds. DeskPTT was developed with an Icom ID-5200. It does not use CAT, so the radio model does not
-            matter as long as the cable is right.</p>
+            handhelds. DeskPTT was developed with an Icom ID-5200. It does not need CAT, so the radio model does not
+            matter as long as the cable is right (the <a href="#civ">CI-V monitor</a> is an optional extra for Icom rigs).</p>
           <p>Your audio interface must also be able to key the PTT. DeskPTT drives either a COM port line
             (RTS or DTR), as on interfaces that pair a CM108-type USB sound chip with a USB-serial chip, or a GPIO
             pin of the sound chip itself (CM108/CM119, SSS1621/1623, AIOC), for interfaces without a COM port.

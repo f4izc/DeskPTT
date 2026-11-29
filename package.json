@@ -1,8 +1,8 @@
 {
   "name": "deskptt",
   "productName": "DeskPTT",
-  "version": "1.3.0",
-  "description": "DeskPTT — Your FM rig, from your desk. Desk microphone, speaker and PTT for VHF/UHF FM transceivers through a USB audio interface (USB sound card + COM port or CM108 GPIO PTT).",
+  "version": "1.4.0",
+  "description": "DeskPTT â€” Your FM rig, from your desk. Desk microphone, speaker and PTT for VHF/UHF FM transceivers through a USB audio interface (USB sound card + COM port or CM108 GPIO PTT).",
   "author": "Stephane Tauziede (F4IZC)",
   "license": "Apache-2.0",
   "homepage": "https://github.com/f4izc/DeskPTT",
@@ -41,11 +41,12 @@
   "build": {
     "appId": "io.github.deskptt",
     "productName": "DeskPTT",
-    "copyright": "Copyright 2026 Stephane Tauziede (F4IZC) — Apache License 2.0",
+    "copyright": "Copyright 2026 Stephane Tauziede (F4IZC) â€” Apache License 2.0",
     "npmRebuild": false,
     "files": [
       "main.js",
       "preload.js",
+      "civ.js",
       "renderer/**/*",
       "build/icon.png",
       "package.json",

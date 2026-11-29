@@ -1,0 +1,123 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Copyright 2026 Stephane Tauziede (F4IZC) -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeskPTT — CI-V</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="civ.css">
+</head>
+<body class="civ">
+  <header class="top">
+    <h1><img class="logo" src="icon.svg" alt="" width="24" height="24">CI-V <small id="civModelLabel" class="muted"></small></h1>
+    <div class="chips">
+      <span class="chip" data-i18n="civ.readOnly">Read only</span>
+      <span id="civChip" class="chip">—</span>
+      <button id="logBtn" class="chip chip-btn" type="button" data-i18n="civ.log">CI-V log (frames)</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <main>
+    <!-- Trafic : afficheur type LCD, duplex, squelch de tonalité -->
+    <section class="card span2 op">
+      <div class="lcd">
+        <div class="lcd-badges">
+          <span id="bBand" class="badge">—</span>
+          <span id="bDual" class="badge" hidden>DUAL</span>
+          <span class="grow"></span>
+          <span id="bMode" class="badge mode">—</span>
+          <span id="bTx" class="badge rxs">RX</span>
+        </div>
+        <div class="freq-row">
+          <div class="freq"><span id="freq">—</span><small>MHz</small></div>
+          <!-- Squelch de tonalité / numérique actif seulement (rien si tout est coupé) -->
+          <div id="sqChips" class="sq-chips"></div>
+        </div>
+      </div>
+      <div id="dupStrip" class="dup-strip"></div>
+    </section>
+
+    <section class="card meters">
+      <h2 data-i18n="civ.meters">Meters</h2>
+      <div class="meter-block">
+        <div class="meter-head"><span>S</span><b id="sText">—</b></div>
+        <div class="meter big seg"><div id="sBar" class="bar"></div></div>
+        <div class="scale"><span>1</span><span>3</span><span>5</span><span>7</span><span>9</span><span>+</span></div>
+      </div>
+      <div class="meter-block po-block">
+        <div class="meter-head"><span>Po</span><b id="poText">—</b></div>
+        <div class="meter big seg"><div id="poBar" class="bar po"></div></div>
+        <div class="scale po-scale"><span>L</span><span>M</span><span>H</span></div>
+      </div>
+      <div class="leds">
+        <span id="ledSql" class="led" data-i18n="civ.ledSql">Squelch open</span>
+        <span id="ledTsql" class="led" data-i18n="civ.ledTsql">Tone squelch open</span>
+        <span id="ledTx" class="led tx" data-i18n="civ.ledTx">Transmitting</span>
+      </div>
+    </section>
+
+    <!-- Réglages du poste : jauges, segments et interrupteurs -->
+    <section class="card span3">
+      <h2 data-i18n="civ.radioSettings">Radio settings</h2>
+      <div id="tiles" class="tiles"></div>
+    </section>
+
+    <!-- D-STAR minimal (cartes intégrées, vue Compacte) : MY, UR, station en cours, entendues -->
+    <section id="cardDvMini" class="card dv-mini" hidden>
+      <h2><span class="dot dv"></span>D-STAR</h2>
+      <div id="dvMini"></div>
+    </section>
+
+    <!-- D-STAR : visible en mode DV seulement -->
+    <section id="cardDv" class="card span2" hidden>
+      <h2><span class="dot dv"></span>D-STAR</h2>
+      <div class="route-row"><div id="route" class="route"></div><div id="txMsg" class="bubble mine"></div></div>
+      <div id="dvLeds" class="leds"></div>
+      <div id="lastCall" class="last-call"></div>
+      <div id="dataBox" class="data-row"></div>
+    </section>
+
+    <section id="cardHeard" class="card" hidden>
+      <h2 data-i18n="civ.heard">Heard list</h2>
+      <table class="heard">
+        <thead><tr><th data-i18n="civ.hTime">Time</th><th data-i18n="civ.hCaller">Caller</th><th data-i18n="civ.hVia">Via</th></tr></thead>
+        <tbody id="heard"></tbody>
+      </table>
+    </section>
+
+    <!-- GPS : visible si une source GPS est choisie sur le poste -->
+    <section id="cardGps" class="card" hidden>
+      <h2>GPS</h2>
+      <div id="gpsBox"></div>
+    </section>
+
+    <!-- D-PRS : visible en DV, une fois une station reçue -->
+    <section id="cardDprs" class="card span2" hidden>
+      <h2 data-i18n="civ.dprsLast">Last D-PRS received</h2>
+      <div class="dprs-wrap">
+        <div id="radar" class="radar"></div>
+        <div class="dprs-box">
+          <div id="dprsHead"></div>
+          <div id="dprsBox" class="dprs-box"></div>
+          <div id="dprsMsg"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Journal des trames : ouvert par le bouton de l'en-tête -->
+    <section id="cardLog" class="card span3" hidden>
+      <h2 data-i18n="civ.log">CI-V log (frames)</h2>
+      <p id="unsupported" class="note"></p>
+      <pre id="log" class="log"></pre>
+    </section>
+  </main>
+
+  <script src="i18n.js"></script>
+  <script src="civ-window.js"></script>
+</body>
+</html>

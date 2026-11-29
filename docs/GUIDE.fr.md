@@ -79,6 +79,46 @@ DeskPTT ne commande alors plus aucune ligne et n'ouvre pas le port COM. Le bouto
 Le bouton et le raccourci suivent le réglage *Mode* (maintenir ou bascule), le TOT coupe le son au bout du
 délai, et l'application démarre toujours en **MUTE**.
 
+## Moniteur CI-V (Icom, lecture seule)
+
+Pour les postes Icom, DeskPTT peut afficher l'état du poste lu par CI-V : carte **Moniteur CI-V**, sous
+les *Réglages PTT* (vue Avancée).
+
+1. **Modèle du poste** : **Icom ID-5200** (adresse B8h), ou *Autre Icom* et saisissez l'adresse CI-V de
+   votre poste en hexadécimal (ex. pour un ID-5100 : l'adresse indiquée dans son menu CI-V).
+2. **Port CI-V** : le port USB du poste (*ID-5200 Serial Port*, pilote Icom installé, menu *USB Connect* =
+   *Serialport*) ou un câble CI-V sur la prise DATA (menu *DATA Function* = *CI-V*). Jamais le port PTT
+   de l'interface : DeskPTT le refuse.
+3. **Vitesse** : fixée à 9600 bauds pour l'ID-5200 (sur la prise DATA, réglez *CI-V DATA Baud Rate* à
+   9600) ; au choix pour *Autre Icom*.
+4. Cochez **Activer** (la case reste grisée tant qu'aucun port CI-V valide n'est choisi) : la fenêtre
+   **CI-V** s'ouvre dès que le poste répond. S'il ne répond pas (mauvais port, adresse ou vitesse, poste
+   éteint), elle reste fermée et l'état s'affiche à côté du titre de la carte.
+5. **Affichage** : *Fenêtre séparée* (par défaut) ou *Dans la fenêtre principale*. Dans ce second mode,
+   les cartes CI-V apparaissent à gauche des cartes de la fenêtre principale, qui s'élargit. En vue
+   Compacte, tout tient sur une colonne : l'afficheur et le S-mètre en haut, puis les niveaux RX/TX et les
+   boutons PTT, T-CALL et DTMF, puis, en mode DV, une carte D-STAR réduite : MY → UR, l'indicatif de la
+   station qui émet, le dernier message reçu et la station entendue juste avant. Le journal des trames n'est
+   disponible qu'en fenêtre séparée.
+
+La fenêtre affiche la fréquence, le mode, la bande, la double veille, l'état RX/TX, le duplex et le
+décalage (avec la fréquence d'émission), les tonalités (TONE, TSQL, DTCS, CSQL), le S-mètre, le Po-mètre
+en émission, l'état du squelch, le volume, le niveau de squelch, la puissance, les gains micro et VOX, et
+pour le D-STAR : MY/UR/R1/R2, le message TX, l'état de réception DV, le dernier appel reçu, le dernier
+message reçu (avec l'indicatif de son auteur) et la liste des stations entendues. Elle montre aussi la source GPS et la position, le dernier D-PRS reçu
+(position, objet, item ou météo) et les réglages de données DV.
+
+L'affichage est graphique : afficheur façon poste, bande duplex RX → décalage → TX, pastilles de
+tonalité, barres à segments, jauges et interrupteurs pour les réglages, itinéraire D-STAR
+MY → R1 → R2 → UR avec une carte du dernier appel, boussole GPS et radar D-PRS (distance et cap depuis
+votre position). Les parties **D-STAR**, *Stations entendues* et données DV n'apparaissent qu'en mode
+**DV** ; la carte **GPS** seulement si une source GPS est choisie sur le poste ; le **D-PRS** en DV, une fois
+une station reçue. La fenêtre s'agrandit ou se réduit selon ce qui est affiché.
+DeskPTT n'envoie que des commandes de **lecture** : rien n'est modifié sur le poste. Les commandes que
+votre poste refuse ne sont plus interrogées (liste dans le *Journal CI-V*, bouton en haut de la fenêtre). On peut fermer la fenêtre : la
+fréquence reste affichée dans la fenêtre principale (pastille en vue Avancée, ligne du résumé en vue
+Compacte), un clic la rouvre. Si le poste est éteint, DeskPTT réessaie toutes les 3 s.
+
 ## Vues Avancée / Compacte
 
 Le sélecteur en haut à droite bascule entre **Avancée** (tous les réglages, par défaut) et **Compacte**

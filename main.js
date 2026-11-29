@@ -26,6 +26,14 @@ try {
   console.error('node-hid indisponible :', e.message);
 }
 
+// Moniteur CI-V (Icom), lecture seule : civ.js. Avec DESKPTT_CIV_SIM=1, un port
+// simulé « SIM-ID5200 » est proposé (développement, aucun matériel ouvert).
+const { CivMonitor } = require('./civ');
+let SimPort = null;
+if (process.env.DESKPTT_CIV_SIM) {
+  try { ({ SimPort } = require('./tools/civ-sim/sim-port')); } catch (e) { console.error('Simulateur CI-V indisponible :', e.message); }
+}
+
 let uIOhook = null;
 let UiohookKey = null;
 try {
@@ -64,7 +72,20 @@ const DEFAULTS = {
   // 'vox' : DeskPTT ne commande jamais l'émission (port COM fermé) ; le bouton
   //         ouvre ou coupe le son envoyé au poste, dont le VOX déclenche l'émission.
   txMode: 'ptt',
+  // Moniteur CI-V (Icom), lecture seule, sur un port COM distinct du port PTT.
+  civEnabled: false,
+  civModel: 'id5200', // 'id5200' (adresse B8) | 'custom' (adresse saisie)
+  civAddr: 0xb8,      // adresse CI-V du poste (modèle « custom »)
+  civPort: null,      // ex. le « ID-5200 Serial Port » (câble USB du poste)
+  civBaud: 9600,      // ignoré par le port USB du poste ; prise DATA : comme le menu du poste
+  civDisplay: 'window', // 'window' (fenêtre séparée) | 'docked' (cartes à gauche de la fenêtre principale)
 };
+
+// Modèles connus : adresse CI-V et vitesse fixées (le modèle « custom » prend les réglages saisis).
+const CIV_MODELS = { id5200: { label: 'Icom ID-5200', addr: 0xb8, baud: 9600 } };
+const CIV_BAUDS = [4800, 9600, 19200, 38400, 57600, 115200];
+const civAddress = () => (settings.civModel === 'custom' ? settings.civAddr : CIV_MODELS[settings.civModel]?.addr ?? 0xb8);
+const civBaudRate = () => (settings.civModel === 'custom' ? settings.civBaud : CIV_MODELS[settings.civModel]?.baud ?? settings.civBaud);
 
 const isVox = () => settings.txMode === 'vox';
 
@@ -120,6 +141,23 @@ function saveSettings() {
 let win = null;
 function send(channel, payload) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
+  // Les pages CI-V (fenêtre séparée ou cadre intégré) relaient aussi le raccourci PTT :
+  // elles doivent connaître la touche choisie.
+  if (channel === 'hotkey-changed') {
+    sendFrames(win, channel, payload, true);
+    sendFrames(civWin, channel, payload);
+  }
+}
+
+// Envoi à tous les cadres d'une fenêtre (webContents.send ne vise que le cadre principal) :
+// la page CI-V intégrée tourne dans un <iframe> de la fenêtre principale.
+function sendFrames(w, channel, payload, subOnly = false) {
+  if (!w || w.isDestroyed()) return;
+  const top = w.webContents.mainFrame;
+  for (const f of top.framesInSubtree) {
+    if (subOnly && f === top) continue;
+    try { f.send(channel, payload); } catch { /* cadre en cours de fermeture */ }
+  }
 }
 
 function createWindow() {
@@ -137,6 +175,8 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      // Le préchargement (API window.radio, sans Node) s'applique aussi au cadre CI-V intégré.
+      nodeIntegrationInSubFrames: true,
       backgroundThrottling: false, // le son et le PTT doivent tourner fenêtre réduite
     },
   });
@@ -146,9 +186,114 @@ function createWindow() {
   // Sécurité : si l'interface plante ou se recharge, on coupe l'émission.
   win.webContents.on('render-process-gone', () => forcePttOff('interface fermée'));
   win.webContents.on('did-start-navigation', () => forcePttOff('rechargement'));
-  win.on('closed', () => { win = null; });
+  // Fermer la fenêtre principale quitte DeskPTT, fenêtre CI-V comprise.
+  win.on('closed', () => { win = null; if (civWin && !civWin.isDestroyed()) civWin.close(); });
   // Filet de sécurité : la fenêtre s'affiche même si l'ajustement n'arrive pas.
   setTimeout(() => { if (win && !win.isVisible()) { win.center(); win.show(); } }, 5000);
+}
+
+// ---------------------------------------------------------------- CI-V (lecture seule)
+// Fenêtre optionnelle « CI-V » : ouverte quand on active le moniteur, refermable ;
+// le moniteur continue (pastille de la fenêtre principale) tant qu'il est activé.
+
+let civWin = null;
+let civStatus = { open: false, path: null, responding: false, error: null, unsupported: [] };
+let civSnap = { state: {}, heard: [] };
+
+function civSend(channel, payload) {
+  for (const w of [win, civWin]) sendFrames(w, channel, payload);
+}
+
+// Affichage CI-V : fenêtre séparée (civDisplay 'window') ou cartes intégrées à gauche de la
+// fenêtre principale ('docked'). Dans les deux cas, rien n'apparaît avant la première
+// réponse du poste (réglages validés).
+// Largeur ajoutée à la fenêtre principale (vue Compacte : une seule colonne, rien à ajouter).
+const DOCK_W = { advanced: 980, compact: 0 };
+let docked = false;
+
+function setDock(on) {
+  if (!win || win.isDestroyed() || on === docked) return;
+  docked = on;
+  const dw = DOCK_W[settings.view === 'compact' ? 'compact' : 'advanced'];
+  const [w, h] = win.getSize();
+  const area = screen.getDisplayMatching(win.getBounds()).workArea;
+  win.setSize(on ? Math.min(w + dw, area.width) : Math.max(w - dw, 340), h);
+  const b = win.getBounds();
+  if (b.x + b.width > area.x + area.width) win.setPosition(Math.max(area.x, area.x + area.width - b.width), b.y);
+  send('civ-dock', on);
+}
+
+function civShow() {
+  if (settings.civDisplay === 'docked') setDock(true);
+  else openCivWindow();
+}
+
+const civ = new CivMonitor({
+  SerialPort: SimPort && SerialPort
+    ? function CivPort(opts) { return String(opts.path).startsWith('SIM-') ? new SimPort(opts) : new SerialPort(opts); }
+    : SerialPort || SimPort,
+  onState: (snap) => { civSnap = snap; civSend('civ-state', snap); },
+  onStatus: (s) => {
+    civStatus = s;
+    civSend('civ-status', s);
+    // La fenêtre (ou les cartes intégrées) CI-V n'apparaît d'elle-même qu'une fois les réglages
+    // validés par le poste, c'est-à-dire à sa première réponse (après activation ou au démarrage).
+    if (civAutoOpen && s.responding && settings.civEnabled) { civAutoOpen = false; civShow(); }
+  },
+});
+let civAutoOpen = false;
+
+function civConfig() {
+  return { path: settings.civPort, baud: civBaudRate(), addr: civAddress(), pttPath: isVox() ? null : settings.serialPath };
+}
+
+function applyCiv() {
+  civSnap = { state: {}, heard: [] };
+  civSend('civ-state', civSnap);
+  if (settings.civEnabled) civ.start(civConfig());
+  else { civ.stop(); civStatus = { ...civStatus, error: null, unsupported: [] }; civSend('civ-status', civStatus); }
+}
+
+function openCivWindow() {
+  if (civWin && !civWin.isDestroyed()) { civWin.show(); civWin.focus(); return; }
+  const b = win ? win.getBounds() : null;
+  civWin = new BrowserWindow({
+    width: 1020,
+    height: 720,
+    minWidth: 380,
+    minHeight: 300,
+    x: b ? b.x + b.width + 8 : undefined,
+    y: b ? b.y : undefined,
+    show: false,
+    backgroundColor: '#0f1418',
+    title: 'DeskPTT — CI-V',
+    icon: path.join(__dirname, 'build', 'icon.png'),
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+  civWin.loadFile(path.join(__dirname, 'renderer', 'civ.html'));
+  civWin.on('closed', () => { civWin = null; });
+  setTimeout(() => { if (civWin && !civWin.isDestroyed() && !civWin.isVisible()) civWin.show(); }, 3000);
+}
+
+// La fenêtre CI-V mesure son contenu : même ajustement que la fenêtre principale,
+// et on la ramène dans l'écran si elle a été placée à droite hors de l'écran.
+function fitCivHeight(contentHeight) {
+  if (!civWin || civWin.isDestroyed() || !(contentHeight > 0)) return;
+  const bounds = civWin.getBounds();
+  const [contentW, contentH] = civWin.getContentSize();
+  const frame = bounds.height - contentH;
+  const area = screen.getDisplayMatching(bounds).workArea;
+  civWin.setContentSize(contentW, Math.min(Math.ceil(contentHeight), area.height - frame));
+  const nb = civWin.getBounds();
+  const x = Math.min(Math.max(area.x, nb.x), area.x + area.width - nb.width);
+  const y = Math.min(Math.max(area.y, nb.y), area.y + area.height - nb.height);
+  civWin.setPosition(x, y);
+  if (!civWin.isVisible()) civWin.show();
 }
 
 // ---------------------------------------------------------------- Port COM
@@ -326,6 +471,7 @@ async function listPorts() {
   if (!SerialPort) return hids;
   try {
     const ports = await SerialPort.list();
+    if (SimPort) ports.push(...(await SimPort.list()));
     return ports.map((p) => ({
       kind: 'serial',
       path: p.path,
@@ -414,14 +560,20 @@ let advancedWidth = ADVANCED_SIZE.width;
 function applyView(view) {
   if (!win) return;
   const contentH = win.getContentSize()[1];
+  // Cartes CI-V intégrées : leur largeur s'ajoute à celle de la vue.
   if (view === 'compact') {
-    // On mémorise la largeur de la vue avancée pour la retrouver au retour.
-    if (settings.view !== 'compact') advancedWidth = win.getSize()[0];
+    // On mémorise la largeur de la vue avancée (sans les cartes CI-V) pour la retrouver au retour.
+    if (settings.view !== 'compact') advancedWidth = win.getSize()[0] - (docked ? DOCK_W.advanced : 0);
     win.setMinimumSize(340, 200);
-    win.setContentSize(COMPACT_WIDTH, contentH);
+    win.setContentSize(COMPACT_WIDTH + (docked ? DOCK_W.compact : 0), contentH);
   } else {
     win.setMinimumSize(ADVANCED_SIZE.minWidth, ADVANCED_SIZE.minHeight);
-    if (settings.view === 'compact') win.setSize(advancedWidth, win.getSize()[1]);
+    if (settings.view === 'compact') {
+      const area = screen.getDisplayMatching(win.getBounds()).workArea;
+      win.setSize(Math.min(advancedWidth + (docked ? DOCK_W.advanced : 0), area.width), win.getSize()[1]);
+      const b = win.getBounds();
+      if (b.x + b.width > area.x + area.width) win.setPosition(Math.max(area.x, area.x + area.width - b.width), b.y);
+    }
   }
   settings.view = view;
   saveSettings();
@@ -567,12 +719,53 @@ function registerIpc() {
       hidWrite(pttOn);
     }
     if ('mode' in patch) { pressHeld = false; setPtt(false, 'mode'); }
+    // CI-V : valeurs validées, puis le moniteur redémarre si un réglage a changé.
+    if (!CIV_MODELS[settings.civModel] && settings.civModel !== 'custom') settings.civModel = 'id5200';
+    settings.civAddr = Number.isInteger(settings.civAddr) && settings.civAddr >= 1 && settings.civAddr <= 0xdf ? settings.civAddr : 0xb8;
+    if (!CIV_BAUDS.includes(settings.civBaud)) settings.civBaud = 9600;
+    settings.civEnabled = !!settings.civEnabled;
+    if (typeof settings.civPort !== 'string' || !settings.civPort) settings.civPort = null;
+    if (settings.civDisplay !== 'docked') settings.civDisplay = 'window';
+    if ('civDisplay' in patch && !('civEnabled' in patch)) {
+      // Changement de mode d'affichage seul : pas besoin de relancer le moniteur.
+      if (settings.civDisplay === 'docked') { if (civWin && !civWin.isDestroyed()) civWin.close(); }
+      else setDock(false);
+      if (settings.civEnabled) { if (civStatus.responding) civShow(); else civAutoOpen = true; }
+      saveSettings();
+      return settings;
+    }
+    const civKeys = ['civEnabled', 'civModel', 'civAddr', 'civPort', 'civBaud', 'txMode'];
+    if (civKeys.some((k) => k in patch)) {
+      // Activation, ou réglage corrigé alors que la fenêtre n'est pas ouverte : elle s'ouvrira
+      // à la première réponse du poste.
+      const shown = docked || (civWin && !civWin.isDestroyed());
+      if (patch.civEnabled === true || (settings.civEnabled && !shown)) civAutoOpen = true;
+      if (!settings.civEnabled) { civAutoOpen = false; setDock(false); if (civWin && !civWin.isDestroyed()) civWin.close(); }
+      applyCiv();
+    }
     saveSettings();
     return settings;
   });
 
+  ipcMain.handle('civ-get', () => ({
+    settings: { enabled: settings.civEnabled, model: settings.civModel, addr: civAddress(), port: settings.civPort, baud: civBaudRate(), lang: settings.lang, hotkey: settings.hotkey, display: settings.civDisplay },
+    docked,
+    models: CIV_MODELS,
+    bauds: CIV_BAUDS,
+    status: civStatus,
+    snap: civSnap,
+  }));
+  ipcMain.handle('civ-log', () => civ.log.slice(-120));
+  // Ouverture à la demande (pastille) : seulement si le poste répond avec ces réglages.
+  ipcMain.handle('civ-open-window', () => { if (settings.civEnabled && civStatus.responding) civShow(); });
+  ipcMain.handle('civ-fit-height', (_e, h) => fitCivHeight(h));
+
   ipcMain.handle('list-ports', () => listPorts());
-  ipcMain.handle('open-port', (_e, p) => openPort(p));
+  ipcMain.handle('open-port', async (_e, p) => {
+    await openPort(p);
+    // Le port CI-V était refusé parce qu'il servait au PTT : on réessaie.
+    if (settings.civEnabled && !civStatus.open) applyCiv();
+  });
 
   ipcMain.on('ptt-press', () => pttPress('button'));
   ipcMain.on('ptt-release', () => pttRelease('button'));
@@ -630,6 +823,7 @@ if (!app.requestSingleInstanceLock()) {
     hookOk = startHook();
     createWindow();
     if (settings.serialPath) openPort(settings.serialPath);
+    if (settings.civEnabled) { civAutoOpen = true; applyCiv(); }
   });
 
   let quitting = false;
@@ -643,6 +837,7 @@ if (!app.requestSingleInstanceLock()) {
     try { if (uIOhook) uIOhook.stop(); } catch {}
     clearTimeout(saveTimer);
     try { fs.writeFileSync(settingsFile(), JSON.stringify(settings, null, 2)); } catch {}
+    civ.stop();
     closePort().finally(() => app.exit(0));
   });
 

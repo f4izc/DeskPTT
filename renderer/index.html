@@ -15,6 +15,7 @@
     <div class="chips">
       <span id="chipPort" class="chip">COM port: —</span>
       <span id="chipKey" class="chip advanced-only">Hotkey: —</span>
+      <button id="chipCiv" type="button" class="chip chip-btn advanced-only" hidden data-i18n-title="civ.chipTitle">CI-V</button>
       <div class="seg" role="group" data-i18n-aria="view.group">
         <button id="viewAdvanced" type="button" data-i18n="view.advanced">Advanced</button>
         <button id="viewCompact" type="button" data-i18n="view.compact">Compact</button>
@@ -23,6 +24,13 @@
     </div>
   </header>
 
+  <!-- Cartes CI-V intégrées (réglage « Dans la fenêtre principale ») : la page civ.html dans
+       un cadre, à gauche des cartes de la fenêtre principale. -->
+  <div class="layout">
+  <!-- Cartes CI-V intégrées ; en vue Compacte, une seule colonne : afficheur + S-mètre au-dessus,
+       D-STAR minimal (civFrameDv) sous les boutons PTT. -->
+  <iframe id="civFrame" class="civ-frame" title="CI-V" hidden></iframe>
+  <div class="main-col">
   <div id="banner" class="banner" hidden></div>
 
   <main>
@@ -36,6 +44,7 @@
         <div class="meter mini"><div id="txMeterC" class="bar"></div></div>
       </div>
       <div id="sumPtt" class="sum-foot"></div>
+      <button id="sumCiv" type="button" class="sum-civ" hidden data-i18n-title="civ.chipTitle"></button>
     </section>
 
     <section class="card advanced-only">
@@ -114,7 +123,7 @@
       </div>
     </section>
 
-    <section class="card wide advanced-only">
+    <section class="card wide advanced-only settings">
       <h2 id="setTitle">PTT settings</h2>
       <div class="grid">
         <label class="ptt-only"><span data-i18n="set.port">Interface COM port</span>
@@ -145,7 +154,7 @@
         <label class="ptt-only"><span data-i18n="set.tail">PTT tail (ms)</span>
           <input id="tailMs" type="number" min="0" max="1000" step="10">
         </label>
-        <label><span data-i18n="set.hotkey">Global hotkey</span>
+        <label data-i18n-title="set.note"><span data-i18n="set.hotkey">Global hotkey</span>
           <span class="inline">
             <span id="hotkeyLabel" class="keycap">None</span>
             <button id="assignKey" type="button" data-i18n="set.assign">Assign…</button>
@@ -153,9 +162,44 @@
           </span>
         </label>
       </div>
-      <p class="note" data-i18n="set.note"></p>
+    </section>
+
+    <!-- Moniteur CI-V (Icom, lecture seule) : même présentation que les réglages PTT -->
+    <section class="card wide advanced-only settings">
+      <h2 data-i18n-title="civ.hint"><span data-i18n="civ.setTitle">CI-V monitor (Icom)</span>
+        <small id="civSetStatus"></small>
+        <label class="check" id="civEnableRow"><input id="civEnabled" type="checkbox"> <span data-i18n="civ.enable">Enable the CI-V monitor (opens its window)</span></label></h2>
+      <div class="grid civ-grid">
+        <label><span data-i18n="civ.model">Radio model</span>
+          <select id="civModel">
+            <option value="id5200">Icom ID-5200 (B8h)</option>
+            <option value="custom" data-i18n="civ.custom">Other Icom (custom address)</option>
+          </select>
+        </label>
+        <label><span data-i18n="civ.addr">CI-V address (hex)</span>
+          <input id="civAddr" type="text" maxlength="2" spellcheck="false" autocomplete="off">
+        </label>
+        <label><span data-i18n="civ.port">CI-V port</span>
+          <span class="inline">
+            <select id="civPort"></select>
+            <button id="civRefresh" type="button" class="ghost" data-i18n-title="set.refresh">↻</button>
+          </span>
+        </label>
+        <label><span data-i18n="civ.baud">Speed (baud)</span>
+          <select id="civBaud"></select>
+        </label>
+        <label><span data-i18n="civ.display">Display</span>
+          <select id="civDisplay">
+            <option value="window" data-i18n="civ.displayWindow">Separate window</option>
+            <option value="docked" data-i18n="civ.displayDocked">In the main window</option>
+          </select>
+        </label>
+      </div>
     </section>
   </main>
+  </div>
+  <iframe id="civFrameDv" class="civ-frame civ-frame-dv" title="D-STAR" hidden></iframe>
+  </div>
 
   <dialog id="about" class="about">
    <div class="about-body">

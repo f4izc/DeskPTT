@@ -10,13 +10,17 @@ main.js            Electron main process
                    - PTT state machine: hold / toggle, T-CALL, TOT timer, PTT tail
                    - global hotkey (uiohook-napi) + keys forwarded by the window (see pitfalls)
                    - window sizing: fit the window height to the content (no scrollbar)
+                   - optional CI-V window (civ.html) and its monitor (civ.js)
+civ.js             CI-V monitor (Icom), READ ONLY: framing, polling queue, decoders, heard list
 preload.js         contextBridge API "window.radio" (the renderer has no Node access)
 renderer/
   index.html       UI markup; static texts carry data-i18n keys
   i18n.js          EN/FR strings, t(), applyStaticText(), tMsg() for main-process messages
   app.js           device lists, Web Audio routing, meters, PTT/T-CALL buttons, views, About
   style.css        dark theme, Advanced / Compact views
+  civ.html, civ-window.js, civ.css   CI-V window (same preload, same i18n)
 tools/
+  civ-sim/sim-port.js  simulated ID-5200 on a fake serial port (DESKPTT_CIV_SIM=1, port "SIM-ID5200")
   gen-third-party.js   writes THIRD_PARTY_NOTICES.md from the production dependency tree
   diag-usb-noise/      standalone Electron script: measures the dominant tones on the interface input
 .github/workflows/build.yml   CI build on every push, GitHub release on tags v*
@@ -65,6 +69,55 @@ Direwolf/Hamlib; verified on a Digirig Lite, GPIO 3). The pin is written low on 
 change, renderer crash/reload and `uncaughtException`; device loss is detected by the HID read loop
 (`error` event). Residual risk: if the main process is killed, the chip keeps the pin latched.
 
+### CI-V monitor (civ.js)
+
+Source: Icom *ID-5200A/E CI-V Reference Guide*. Frame `FE FE <to> <from> <cmd> [sub…] [data] FD`; the PC
+is `E0`, the radio `B8` (ID-5200) or the custom address. Settings `civEnabled`, `civModel`
+(`id5200` | `custom`), `civAddr`, `civPort`, `civBaud`.
+
+- **Read only by construction**: the only frames ever built are the entries of `READS`, all without a data
+  area (a CI-V command without data reads). Never add a write there; writes belong to a separate,
+  opt-in path (see `BACKLOG.md`). The port is opened with RTS/DTR lowered right away, and the PTT port is
+  refused as CI-V port.
+- One request at a time (`pump()` every 40 ms): the most overdue entry, 400 ms timeout. Rates: fast
+  0.3 s (S-meter, squelch, TX, DV status, Po while TX), mid 1 s (frequency, mode, band, last DV call and
+  message), slow 5 s (everything else). After 4 timeouts the radio is marked "not responding" and polling
+  slows to 2 s; a command refused 3 times (`FA`) is dropped and listed (custom models).
+- Replies are matched by prefix (`DECODERS`, longest prefix first); frames sent by the radio on its own
+  ("CI-V Transceive" `00`/`01`, auto outputs `20 xx 01`) go through the same decoders. Our own echo
+  (`from == E0`) is ignored. BCD: frequency 5 bytes little-endian (1 Hz), offset 3 bytes LE (100 Hz),
+  levels `00 00…02 55` big-endian, tones `00 | 100/10 Hz | 1/0.1 Hz`, positions as in the reference
+  (`dd mm.mmm`, last nibble N/E = 1), `FF` = no data.
+- State is pushed to both windows (`civ-state`, at most every 80 ms; a debounce would never fire because
+  replies arrive continuously) and status on `civ-status`. A lost port (radio off) is retried every 3 s.
+- The CI-V window fits its height to the content like the main window (ResizeObserver → `civ-fit-height`);
+  closing it keeps the monitor running, closing the main window closes it.
+- The CI-V window relays keys and mouse buttons to `window-input` like the main window (the system hook
+  gets nothing while a DeskPTT window has the focus), so the PTT hotkey keeps working there.
+- CI-V settings live in a card under *PTT settings* (Advanced view, `.card.settings`). The window opens
+  only on the radio's first answer after enabling or at startup (`civAutoOpen` in main.js), and the
+  chip reopens it only while the radio answers; the Enable box stays grey until a port other than the PTT
+  port is chosen. Height budget of the main window on 1080p: ~993 px of content (Advanced view with the
+  error banner: ~980 px): re-measure after adding anything to it.
+- Docked display (`civDisplay: 'docked'`): civ.html is loaded in an iframe (`#civFrame`,
+  `?docked=1&view=…`) left of the main column; the main window has `nodeIntegrationInSubFrames` so the
+  preload exposes `window.radio` in the iframe, and main.js reaches it with `sendFrames()`
+  (`framesInSubtree`). `setDock()` widens the window by `DOCK_W[view]`; `applyView` subtracts/adds it.
+  Messages: iframe → parent `{type:'civ-height', h}` (parent `fitWindow` takes the max of both columns),
+  parent → iframe `{type:'civ-view', view}` (Compact = `body.mini`: LCD and S-meter only).
+  Compact view is one column (`DOCK_W.compact = 0`, `.layout` in column): `#civFrame` above the main
+  column, a second iframe `#civFrameDv` (`?part=dv`, `#cardDvMini` only, height 0 outside DV) below it.
+  The iframe header (log button) is hidden. Iframe navigation also fires `did-start-navigation` →
+  `forcePttOff` (harmless, fail-safe).
+- Every CI-V read applies to the MAIN band only; the SUB band cannot be read. Never switch bands
+  (`07 D0/D1`) to read it: it is a write and changes the transmitting band.
+- CI-V window layout: 3-column grid (`dense` flow), cards shown by state — D-STAR, heard list and DV data
+  in DV mode only, GPS when `gpsSelect` is set, D-PRS in DV once one was received; the frame log is a
+  hidden card toggled from the header. Everything is built with classes and SVG attributes: the CSP
+  (`style-src 'self'`) blocks inline `style=` in innerHTML (setting `el.style` from JS is fine). With all
+  cards visible (DV + GPS + D-PRS) the window must stay under ~990 px high (1080p work area): re-check with
+  the simulator (`DESKPTT_CIV_SIM=dv`, both D-PRS variants) after layout changes.
+
 ## Pitfalls already solved (keep these in mind)
 
 1. **Windows raises RTS/DTR when a COM port is opened** → the radio would key up. `openPort` lowers both
@@ -101,6 +154,8 @@ change, renderer crash/reload and `uncaughtException`; device loss is detected b
   (or a fictitious port such as `COM99`) — audio still flows, PTT only gates the audio. A fresh profile
   without `portChosen` auto-selects the only CP210x port it finds, which may be another radio's CAT port. This also applies to CM108 sound cards: selecting one writes its pin low, but
   never press PTT in an automated test while it is selected.
+- CI-V without a radio: `$env:DESKPTT_CIV_SIM = "1"`, start DeskPTT, pick the port `SIM-ID5200` (a
+  simulated ID-5200 answering every read; `22 03` is refused on purpose to exercise the "unsupported" path).
 - `--remote-debugging-port=9333` lets you drive the UI through the Chrome DevTools Protocol
   (`Runtime.evaluate`, `Page.captureScreenshot`).
 - `tools/diag-usb-noise`: `node_modules\electron\dist\electron.exe tools\diag-usb-noise` logs, every
