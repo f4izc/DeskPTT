@@ -139,7 +139,7 @@ guarantee of audio quality: see [noise and whistles](#noise-and-whistles) below 
 |---|---|---|---|
 | Interface | [Digirig](https://digirig.net/) Mobile, first generation | COM port (Silicon Labs CP210x), RTS line | ✅ Tested OK |
 | Interface | Digirig Lite | CM108 GPIO (C-Media CM119-type chip), GPIO 3 | ✅ Tested OK |
-| Interface | Yaesu SCU-17 (with an Icom ID-5200) | COM port, RTS line | ✅ Tested OK |
+| Interface | Yaesu SCU-17 (with an Icom ID-5200) | COM port (the *Standard* one of its two ports), RTS line | ✅ Tested OK |
 | Transceiver | Icom ID-5200 | Through the interface | ✅ Tested OK |
 | Transceiver | Icom ID-52 Plus | Through the interface | ✅ Tested OK |
 
